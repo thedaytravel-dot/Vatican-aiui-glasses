@@ -6,7 +6,17 @@
 
 <script setup>
 import { AudioPlayer } from 'audio';
-import STOPS from '../../data/stops.js';
+import { STOPS, OPS, ROUTE } from '../../data/stops.js';
+
+const BY_ID = {};
+STOPS.concat(OPS).forEach((s) => { BY_ID[s.id] = s; });
+// 목록에 보이는 순서(구간별). hidden 구간은 제외.
+const ITEMS = [];
+ROUTE.filter((r) => !r.hidden).forEach((r) => {
+  r.ids.forEach((id, i) => {
+    if (BY_ID[id]) ITEMS.push({ stop: BY_ID[id], section: r.section, pos: i + 1, count: r.ids.length });
+  });
+});
 
 const LEVELS = ['easy', 'normal', 'expert'];
 const LEVEL_NAMES = ['쉬움', '일반', '익스퍼트'];
@@ -16,7 +26,10 @@ export default {
   data: {
     mode: 'list',
     sel: 0,
-    total: STOPS.length,
+    total: ITEMS.length,
+    section: '',
+    isOps: false,
+    notice: '',
     visible: [],
     stop: null,
     level: 1,
@@ -49,17 +62,18 @@ export default {
     const sel = this.data.sel;
     let start = Math.max(0, sel - Math.floor(WINDOW / 2));
     start = Math.min(start, Math.max(0, STOPS.length - WINDOW));
-    const visible = STOPS.slice(start, start + WINDOW).map((s, i) => ({
+    const visible = ITEMS.slice(start, start + WINDOW).map((it, i) => ({
       idx: start + i,
       no: String(start + i + 1).padStart(2, '0'),
-      name: s.name,
+      name: it.stop.name,
       cls: start + i === sel ? 'item item-on' : 'item',
     }));
-    this.setData({ visible });
+    const cur = ITEMS[sel];
+    this.setData({ visible, section: cur ? `${cur.section} ${cur.pos}/${cur.count}` : '' });
   },
 
   moveSel(delta) {
-    const sel = Math.min(STOPS.length - 1, Math.max(0, this.data.sel + delta));
+    const sel = Math.min(ITEMS.length - 1, Math.max(0, this.data.sel + delta));
     this.setData({ sel }, () => this.refreshList());
   },
 
@@ -71,24 +85,31 @@ export default {
 
   // ---------- 상세 ----------
   openStop() {
-    const s = STOPS[this.data.sel];
-    this.setData({ mode: 'stop', stop: { no: this.data.sel + 1, name: s.name, place: s.place } });
+    const it = ITEMS[this.data.sel];
+    const s = it.stop;
+    this.setData({
+      mode: 'stop',
+      stop: { no: this.data.sel + 1, name: s.name, place: s.place },
+      section: `${it.section} ${it.pos}/${it.count}`,
+      isOps: !s.keywords,
+      notice: s.sistine ? '입장 전에 재생 · 안에서는 소리 없이 자막만' : '',
+    });
     this.applyLevel(this.data.level);
   },
 
   applyLevel(level) {
     this.stopAudio();
-    const s = STOPS[this.data.sel];
+    const s = ITEMS[this.data.sel].stop;
     const key = LEVELS[level];
     const src = s.audio && s.audio[key];
     this.setData({
       level,
       levelName: LEVEL_NAMES[level],
-      keyword: s.keywords[key] || '',
+      keyword: (s.keywords && s.keywords[key]) || '',
       lines: s.captions.map((text) => ({ text, cls: 'line' })),
       hasAudio: !!src,
       playing: false,
-      status: src ? '확인: 가이드 음성 재생' : '가이드 녹음 없음 · 자막만',
+      status: !s.keywords ? '운영 카드' : (src ? '확인: 가이드 음성 재생' : '가이드 녹음 없음 · 자막만'),
     });
   },
 
@@ -118,7 +139,7 @@ export default {
   },
 
   startAudio() {
-    const s = STOPS[this.data.sel];
+    const s = ITEMS[this.data.sel].stop;
     const key = LEVELS[this.data.level];
     try {
       const player = new AudioPlayer();
@@ -183,6 +204,7 @@ export default {
     }
     if (code === 'Backspace') { event.preventDefault(); this.backToList(); }
     else if (code === 'Enter' || code === 'GlobalHook') { event.preventDefault(); this.toggleAudio(); }
+    else if (this.data.isOps) { return; }
     else if (code === 'ArrowUp') { event.preventDefault(); this.applyLevel((this.data.level + 2) % 3); }
     else if (code === 'ArrowDown') { event.preventDefault(); this.applyLevel((this.data.level + 1) % 3); }
   },
@@ -192,7 +214,7 @@ export default {
 <page>
   <view class="screen">
     <view ink:if="{{mode === 'list'}}" class="list">
-      <text class="label">바티칸 핵심 {{total}}곳</text>
+      <text class="label">바티칸 {{total}}개 · {{section}}</text>
       <view ink:for="{{visible}}" class="{{item.cls}}" data-idx="{{item.idx}}" bindtap="tapItem">
         <text class="no">{{item.no}}</text>
         <text class="name">{{item.name}}</text>
@@ -202,15 +224,17 @@ export default {
 
     <view ink:else class="stop">
       <view class="head">
-        <text class="label">{{stop.no}}/{{total}} · {{stop.place}}</text>
+        <text class="label">{{section}} · {{stop.place}}</text>
         <text class="title">{{stop.name}}</text>
       </view>
       <view class="captions">
         <text ink:for="{{lines}}" class="{{item.cls}}">{{item.text}}</text>
       </view>
       <view class="foot">
-        <text class="keyword">[{{levelName}}] {{keyword}}</text>
-        <text class="hint">{{status}} · 위·아래 단계 · 뒤로 목록</text>
+        <text ink:if="{{notice}}" class="notice">! {{notice}}</text>
+        <text ink:if="{{!isOps}}" class="keyword">[{{levelName}}] {{keyword}}</text>
+        <text ink:if="{{!isOps}}" class="hint">{{status}} · 위·아래 단계 · 뒤로 목록</text>
+        <text ink:else class="hint">운영 카드 · 뒤로 목록</text>
       </view>
     </view>
   </view>
@@ -299,6 +323,13 @@ export default {
   color: rgba(64,255,94,0.72);
   font-size: 14px;
   line-height: 18px;
+}
+.notice {
+  color: #40ff5e;
+  font-size: 13px;
+  line-height: 17px;
+  border-left: 2px solid #40ff5e;
+  padding-left: 6px;
 }
 .hint {
   color: rgba(64,255,94,0.48);

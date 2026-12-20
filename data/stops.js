@@ -1,8 +1,8 @@
 // 바티칸 핵심 20곳 데이터 (v0.1)
 // 원안: 코빈치 초안(2026-12-20). 사실 오류로 보이는 곳은 셜록콘즈가 고치고 review에 근거를 남김.
-// 동선 순서(order)와 현장 제약은 코라이데이 검수 전 상태 — 확정 아님.
+// v0.2 준비: 표시 순서·구간은 아래 ROUTE(코라이데이 검수 2026-12-20 반영). 작품 ID는 그대로 유지.
 // audio: 가이드 실제 녹음 파일 경로(없으면 null). cues: 녹음에 맞춘 자막 타이밍 [시작초, 끝초, 줄번호].
-export default [
+export const STOPS = [
   {
     id: 's01', name: '피에타', place: '성 베드로 대성당',
     captions: ['대성당 오른쪽 첫 경당', '미켈란젤로 20대 초반 작품', '아들을 안은 성모의 슬픔'],
@@ -118,14 +118,14 @@ export default [
     review: []
   },
   {
-    id: 's17', name: '시스티나 천장화', place: '시스티나 예배당',
+    id: 's17', sistine: true, name: '시스티나 천장화', place: '시스티나 예배당',
     captions: ['미켈란젤로 4년의 역작', '천지창조와 아담의 창조', '구약 이야기가 담긴 천장'],
     keywords: { easy: '아담의 손가락', normal: '구약성경', expert: '프레스코 기법' },
     audio: { easy: null, normal: null, expert: null }, cues: null,
     review: ['예배당 안에서는 해설 금지 — 입장 전 대기 구역에서 재생하는 운영 전제(코라이데이 확인)']
   },
   {
-    id: 's18', name: '최후의 심판', place: '시스티나 예배당',
+    id: 's18', sistine: true, name: '최후의 심판', place: '시스티나 예배당',
     captions: ['제단 벽 전체의 심판 장면', '두려움과 구원의 드라마', '벗겨진 살가죽 속 자화상'],
     keywords: { easy: '예수의 심판', normal: '단테 신곡의 영향', expert: '바르톨로메오 살가죽' },
     audio: { easy: null, normal: null, expert: null }, cues: null,
@@ -144,5 +144,48 @@ export default [
     keywords: { easy: '고대 책들', normal: '필사본', expert: '식스토 4세 설립' },
     audio: { easy: null, normal: null, expert: null }, cues: null,
     review: ['일반 관람객은 열람실 입장 불가 — 투어 동선에서는 복도 전시만, 포함 여부 코라이데이 판단']
+  },
+  {
+    id: 's21', name: '벨베데레의 아폴로', place: '피오 클레멘티노 · 팔각 안뜰',
+    captions: ['라오콘과 같은 팔각 안뜰', '그리스 청동상의 로마 복제', '르네상스가 꿈꾼 이상미'],
+    keywords: { easy: '활 쏘는 아폴로', normal: '팔각 안뜰', expert: '레오카레스 원작설' },
+    audio: { easy: null, normal: null, expert: null }, cues: null,
+    review: ['v0.2 추가(코라이데이 제안): 정원·도서관 대신 본선 작품']
+  },
+  {
+    id: 's22', name: '나선계단', place: '박물관 출구',
+    captions: ['박물관을 나가는 마지막 길', '1932년 주세페 모모 설계', '오르막·내리막이 겹친 이중 나선'],
+    keywords: { easy: '나선계단', normal: '마무리 인사', expert: '브라만테 계단과 구분' },
+    audio: { easy: null, normal: null, expert: null }, cues: null,
+    review: ['v0.2 추가(코라이데이 제안): 마무리 멘트용. 대성당으로 바로 가는 단체 동선에서는 생략']
   }
 ];
+
+// 운영 카드(작품 아님): 단계·녹음 없이 3줄만. [ ]는 가이드가 현장에 맞게 채울 칸.
+export const OPS = [
+  {
+    id: 'o01', name: '집합·보안검색', place: '운영 카드',
+    captions: ['[집합 시각·장소] 확인', '보안검색 줄 · 대기 [예상 분]', '티켓·신분증 미리 준비']
+  },
+  {
+    id: 'o02', name: '화장실·재집결', place: '운영 카드',
+    captions: ['다음 화장실: [위치]', '재집결: [지점] [시각]', '놓치면 가이드에게 연락']
+  },
+  {
+    id: 'o03', name: '대성당 복장·재입장', place: '운영 카드',
+    captions: ['어깨·무릎 가리는 복장', '박물관은 나가면 재입장 불가', '대성당 보안검색 따로 있음']
+  }
+];
+
+// 표시 순서. 같은 ID가 두 구간에 들어가지 않게 유지. hidden 구간은 목록에 안 보임.
+export const ROUTE = [
+  { section: '박물관 본선', ids: ['s04', 's05', 's06', 's21', 's08', 's07', 's09', 's10', 's11', 's12', 's13', 's14', 's17', 's18'] },
+  { section: '대성당', ids: ['s01', 's03', 's02'] },
+  { section: '출구', ids: ['s22'] },
+  { section: '회화관(들르는 날)', ids: ['s15', 's16'] },
+  { section: '운영', ids: ['o01', 'o02', 'o03'] },
+  { section: '별도 상품', hidden: true, ids: ['s19', 's20'] }
+];
+
+// 자막 규격(⑥): 22px 기준 한 줄 18자(띄어쓰기 포함) × 3줄. tools/check-data.mjs로 검사.
+export const CAPTION_MAX = 18;

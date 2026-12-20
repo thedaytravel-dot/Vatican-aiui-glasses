@@ -1,0 +1,5 @@
+.git/
+.gitignore
+.aixignore
+tools/
+README.md
