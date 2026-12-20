@@ -1,6 +1,6 @@
 {
   "name": "vatican-aiui",
-  "version": "0.2.0-prep",
+  "version": "0.2.0",
   "description": "더데이트래블 바티칸 핵심 20곳 가이드 AIUI 에이전트 시범판",
   "main": "app.js",
   "private": true
